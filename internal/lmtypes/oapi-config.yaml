@@ -1,0 +1,9 @@
+package: lmtypes
+output: internal/lmtypes/types.gen.go
+generate:
+  models: true
+  embedded-spec: false
+output-options:
+  skip-prune: false
+compatibility:
+  always-prefix-enum-values: true

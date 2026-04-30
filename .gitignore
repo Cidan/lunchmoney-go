@@ -1,0 +1,8 @@
+# OMC / Claude Code session state — local-only.
+.omc/
+.claude/worktrees/
+
+# Local toolchain artifacts.
+*.test
+*.out
+/dist/
