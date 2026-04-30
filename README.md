@@ -5,7 +5,7 @@ Go client and MCP server for the [Lunch Money v2 API](https://alpha.lunchmoney.d
 - **Library**: import `github.com/Cidan/lunchmoney-go` to talk to the v2 API.
 - **MCP server**: `go install github.com/Cidan/lunchmoney-go/cmd/lunchmoney-mcp@latest` exposes the API as MCP tools over stdio or Streamable HTTP.
 
-The library is built on hand-written, idiomatic Go method signatures backed by DTOs generated from the official OpenAPI spec via `oapi-codegen`.
+The library exposes idiomatic Go method signatures backed by DTOs generated from the official OpenAPI spec via `oapi-codegen`.
 
 ## Auth modes
 
