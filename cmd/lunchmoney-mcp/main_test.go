@@ -57,20 +57,41 @@ func TestStdio_ToolsList(t *testing.T) {
 		"lm_summary_get",
 		"lm_categories_list",
 		"lm_categories_get",
+		"lm_categories_create",
+		"lm_categories_update",
+		"lm_categories_delete",
 		"lm_manual_accounts_list",
 		"lm_manual_accounts_get",
+		"lm_manual_accounts_create",
+		"lm_manual_accounts_update",
+		"lm_manual_accounts_delete",
 		"lm_plaid_accounts_list",
 		"lm_plaid_accounts_get",
+		"lm_plaid_accounts_fetch",
 		"lm_tags_list",
 		"lm_tags_get",
+		"lm_tags_create",
+		"lm_tags_update",
+		"lm_tags_delete",
 		"lm_recurring_list",
 		"lm_recurring_get",
 		"lm_budgets_settings_get",
+		"lm_budgets_upsert",
+		"lm_budgets_delete",
 		"lm_transactions_list",
 		"lm_transactions_get",
 		"lm_transactions_create",
 		"lm_transactions_update",
 		"lm_transactions_delete",
+		"lm_transactions_bulk_update",
+		"lm_transactions_bulk_delete",
+		"lm_transactions_group",
+		"lm_transactions_ungroup",
+		"lm_transactions_split",
+		"lm_transactions_unsplit",
+		"lm_transactions_attachment_upload",
+		"lm_transactions_attachment_url",
+		"lm_transactions_attachment_delete",
 	}
 	sort.Strings(want)
 	missing := []string{}
@@ -86,6 +107,14 @@ func TestStdio_ToolsList(t *testing.T) {
 		}
 		sort.Strings(names)
 		t.Fatalf("missing tools: %v\ngot tools: %v", missing, names)
+	}
+	if len(got) != len(want) {
+		names := make([]string, 0, len(got))
+		for k := range got {
+			names = append(names, k)
+		}
+		sort.Strings(names)
+		t.Fatalf("registered %d tools, want exactly %d (the spec endpoint count). got: %v", len(got), len(want), names)
 	}
 }
 

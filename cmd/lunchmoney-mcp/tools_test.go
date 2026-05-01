@@ -71,6 +71,18 @@ func newToolBackend(t *testing.T) *toolBackend {
 			}
 		case r.URL.Path == "/budgets/settings":
 			_, _ = w.Write([]byte(`{"budget_period_granularity":"month","budget_income_option":"include","alignment":"calendar","reset_day_of_month":null,"primary_currency":"usd"}`))
+		case r.URL.Path == "/budgets":
+			if r.Method == "DELETE" {
+				w.WriteHeader(204)
+			} else {
+				_, _ = w.Write([]byte(`{"budget":{"category_id":1,"start_date":"2025-01-01","amount":500,"currency":"usd"}}`))
+			}
+		case strings.HasPrefix(r.URL.Path, "/transactions/attachments/"):
+			if r.Method == "DELETE" {
+				w.WriteHeader(204)
+			} else {
+				_, _ = w.Write([]byte(`{"url":"https://files.example/abc.png"}`))
+			}
 		case r.URL.Path == "/transactions":
 			if r.Method == "POST" {
 				_, _ = w.Write([]byte(`{"transactions":[],"skipped_duplicates":[]}`))
@@ -168,6 +180,40 @@ func TestMCPTools_RoundTripsAllReadAndMutationTools(t *testing.T) {
 			"include_totals":               true,
 			"include_rollover_pool":        true,
 		}, "/summary", "GET"},
+
+		// New write tools — every spec endpoint is now covered.
+		{"lm_categories_create", map[string]any{"body": map[string]any{"name": "X"}}, "/categories", "POST"},
+		{"lm_categories_update", map[string]any{"id": 1, "body": map[string]any{"name": "Y"}}, "/categories/1", "PUT"},
+		{"lm_categories_delete", map[string]any{"id": 1}, "/categories/1", "DELETE"},
+		{"lm_categories_delete", map[string]any{"id": 1, "force": true}, "/categories/1", "DELETE"},
+
+		{"lm_tags_create", map[string]any{"body": map[string]any{"name": "Trip"}}, "/tags", "POST"},
+		{"lm_tags_update", map[string]any{"id": 1, "body": map[string]any{"name": "Trip2"}}, "/tags/1", "PUT"},
+		{"lm_tags_delete", map[string]any{"id": 1, "force": true}, "/tags/1", "DELETE"},
+
+		{"lm_manual_accounts_create", map[string]any{"body": map[string]any{"name": "Cash", "type": "cash", "balance": "0"}}, "/manual_accounts", "POST"},
+		{"lm_manual_accounts_update", map[string]any{"id": 1, "body": map[string]any{"name": "Renamed"}}, "/manual_accounts/1", "PUT"},
+		{"lm_manual_accounts_delete", map[string]any{"id": 1}, "/manual_accounts/1", "DELETE"},
+		{"lm_manual_accounts_delete", map[string]any{"id": 1, "delete_items": true, "delete_balance_history": true}, "/manual_accounts/1", "DELETE"},
+
+		{"lm_plaid_accounts_fetch", map[string]any{}, "/plaid_accounts/fetch", "POST"},
+		{"lm_plaid_accounts_fetch", map[string]any{"start_date": "2024-01-01", "end_date": "2024-12-31", "id": 1}, "/plaid_accounts/fetch", "POST"},
+
+		{"lm_budgets_upsert", map[string]any{"body": map[string]any{"start_date": "2025-01-01", "category_id": 1, "amount": 500, "currency": "usd"}}, "/budgets", "PUT"},
+		{"lm_budgets_delete", map[string]any{"category_id": 1, "start_date": "2025-01-01"}, "/budgets", "DELETE"},
+
+		{"lm_transactions_bulk_update", map[string]any{"body": map[string]any{"transactions": []map[string]any{{"id": 1, "notes": "n"}}}}, "/transactions", "PUT"},
+		{"lm_transactions_bulk_delete", map[string]any{"ids": []int64{1, 2, 3}}, "/transactions", "DELETE"},
+
+		{"lm_transactions_group", map[string]any{"body": map[string]any{"date": "2024-01-01", "ids": []int64{1, 2}, "payee": "Group"}}, "/transactions/group", "POST"},
+		{"lm_transactions_ungroup", map[string]any{"id": 12345}, "/transactions/group/12345", "DELETE"},
+
+		{"lm_transactions_split", map[string]any{"id": 100, "body": map[string]any{"child_transactions": []map[string]any{{"amount": "5.00", "date": "2024-01-01", "payee": "X"}}}}, "/transactions/split/100", "POST"},
+		{"lm_transactions_unsplit", map[string]any{"id": 100}, "/transactions/split/100", "DELETE"},
+
+		{"lm_transactions_attachment_upload", map[string]any{"id": 100, "file_name": "r.png", "content_type": "image/png", "content_b64": "UE5H"}, "/transactions/100/attachments", "POST"},
+		{"lm_transactions_attachment_url", map[string]any{"id": 12345}, "/transactions/attachments/12345", "GET"},
+		{"lm_transactions_attachment_delete", map[string]any{"id": 12345}, "/transactions/attachments/12345", "DELETE"},
 	}
 	// Multiple cases share the same tool name to exercise different argument
 	// branches; subtest names include the index to keep them unique.

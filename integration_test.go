@@ -30,8 +30,11 @@ const integrationBearer = "TESTTOKEN1234"
 // 40s window per token). Pacing per-test isn't enough because each test
 // makes several calls; pacing per-HTTP-request via a custom transport
 // keeps us under the limit regardless of how many calls a test issues.
+//
+// 4.5s ≈ one call per documented bucket slot (~10/40s), with a small
+// safety margin for clock drift and burst arrivals from parallel tests.
 var (
-	integrationPaceInterval = 1500 * time.Millisecond
+	integrationPaceInterval = 4500 * time.Millisecond
 	integrationLastCall     time.Time
 	integrationMu           sync.Mutex
 )

@@ -121,16 +121,20 @@ lunchmoney-mcp --transport http --addr :8080 --auth header:X-LM-Token
 lunchmoney-mcp --transport stdio --token TESTTOKEN1234 --base-url mock
 ```
 
-Tools registered on the server:
+Tools registered on the server — **100% v2 endpoint coverage** (every read + write endpoint in `docs/lunchmoney.json` has a matching MCP tool):
 
 - `lm_me_get`, `lm_summary_get`
-- `lm_categories_list`, `lm_categories_get`
-- `lm_manual_accounts_list`, `lm_manual_accounts_get`
-- `lm_plaid_accounts_list`, `lm_plaid_accounts_get`
-- `lm_tags_list`, `lm_tags_get`
-- `lm_recurring_list`, `lm_recurring_get`
-- `lm_budgets_settings_get`
-- `lm_transactions_list`, `lm_transactions_get`, `lm_transactions_create`, `lm_transactions_update`, `lm_transactions_delete`
+- Categories — `lm_categories_list`, `lm_categories_get`, `lm_categories_create`, `lm_categories_update`, `lm_categories_delete`
+- Manual accounts — `lm_manual_accounts_list`, `lm_manual_accounts_get`, `lm_manual_accounts_create`, `lm_manual_accounts_update`, `lm_manual_accounts_delete`
+- Plaid accounts — `lm_plaid_accounts_list`, `lm_plaid_accounts_get`, `lm_plaid_accounts_fetch`
+- Tags — `lm_tags_list`, `lm_tags_get`, `lm_tags_create`, `lm_tags_update`, `lm_tags_delete`
+- Recurring — `lm_recurring_list`, `lm_recurring_get`
+- Budgets — `lm_budgets_settings_get`, `lm_budgets_upsert`, `lm_budgets_delete`
+- Transactions — `lm_transactions_list`, `lm_transactions_get`, `lm_transactions_create`, `lm_transactions_update`, `lm_transactions_delete`, `lm_transactions_bulk_update`, `lm_transactions_bulk_delete`, `lm_transactions_group`, `lm_transactions_ungroup`, `lm_transactions_split`, `lm_transactions_unsplit`, `lm_transactions_attachment_upload`, `lm_transactions_attachment_url`, `lm_transactions_attachment_delete`
+
+Write tools that target endpoints with `oneOf`-encoded request fields (manual account `balance`, budget / transaction `amount`, split child `amount`) accept a free-form `body` map and route through `Client.RawJSON`; the resulting payload still goes through the auth-mode validation in `Client.do`. Tools whose body is fully typed (delete with options, bulk delete, plaid fetch, attachment URL/delete, ungroup/unsplit) call the corresponding typed method on the client.
+
+The attachment upload tool (`lm_transactions_attachment_upload`) accepts the file as a base64-encoded `content_b64` string plus `file_name` and `content_type`; the server decodes and forwards as `multipart/form-data`.
 
 ## Code generation
 

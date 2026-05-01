@@ -3,7 +3,9 @@
 package mcptools
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -13,8 +15,9 @@ import (
 	lunchmoney "github.com/Cidan/lunchmoney-go"
 )
 
-// Register installs read tools for every resource plus a curated set of
-// transaction mutations onto srv. The tools call into c on every request.
+// Register installs an MCP tool for every Lunch Money v2 endpoint
+// described in docs/lunchmoney.json onto srv. The tools call into c on
+// every request.
 func Register(srv *mcp.Server, c *lunchmoney.Client) {
 	registerMe(srv, c)
 	registerSummary(srv, c)
@@ -123,6 +126,63 @@ type idArgs64 struct {
 	ID int64 `json:"id"`
 }
 
+// bodyArgs is the args type for write tools that accept a free-form JSON body
+// matching a request object from the spec.
+type bodyArgs struct {
+	Body map[string]any `json:"body" jsonschema:"JSON object matching the spec request body"`
+}
+
+// idBodyArgs32 pairs an int32 path id with a free-form JSON body.
+type idBodyArgs32 struct {
+	ID   int32          `json:"id"`
+	Body map[string]any `json:"body" jsonschema:"JSON object matching the spec request body"`
+}
+
+// idBodyArgs64 pairs an int64 path id with a free-form JSON body.
+type idBodyArgs64 struct {
+	ID   int64          `json:"id"`
+	Body map[string]any `json:"body" jsonschema:"JSON object matching the spec request body"`
+}
+
+// forceDeleteArgs targets DELETE endpoints that accept ?force=true.
+type forceDeleteArgs struct {
+	ID    int32 `json:"id"`
+	Force bool  `json:"force,omitempty"`
+}
+
+// manualAccountDeleteArgs targets DELETE /manual_accounts/{id}.
+type manualAccountDeleteArgs struct {
+	ID                   int32 `json:"id"`
+	DeleteItems          bool  `json:"delete_items,omitempty"`
+	DeleteBalanceHistory bool  `json:"delete_balance_history,omitempty"`
+}
+
+// plaidFetchArgs targets POST /plaid_accounts/fetch.
+type plaidFetchArgs struct {
+	StartDate string `json:"start_date,omitempty" jsonschema:"YYYY-MM-DD"`
+	EndDate   string `json:"end_date,omitempty" jsonschema:"YYYY-MM-DD"`
+	AccountID int32  `json:"id,omitempty" jsonschema:"optional plaid account id; omit to fetch all eligible"`
+}
+
+// budgetsDeleteArgs targets DELETE /budgets.
+type budgetsDeleteArgs struct {
+	CategoryID int32  `json:"category_id"`
+	StartDate  string `json:"start_date" jsonschema:"YYYY-MM-DD"`
+}
+
+// bulkDeleteArgs targets DELETE /transactions.
+type bulkDeleteArgs struct {
+	IDs []int64 `json:"ids" jsonschema:"transaction ids to delete"`
+}
+
+// attachmentUploadArgs targets POST /transactions/{id}/attachments.
+type attachmentUploadArgs struct {
+	ID          int64  `json:"id" jsonschema:"transaction id"`
+	FileName    string `json:"file_name" jsonschema:"file name including extension"`
+	ContentType string `json:"content_type" jsonschema:"MIME content type, e.g. image/png"`
+	ContentB64  string `json:"content_b64" jsonschema:"file content as a base64-encoded string"`
+}
+
 func registerCategories(srv *mcp.Server, c *lunchmoney.Client) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "lm_categories_list",
@@ -154,6 +214,38 @@ func registerCategories(srv *mcp.Server, c *lunchmoney.Client) {
 		}
 		return textResult(out)
 	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_categories_create",
+		Description: "Create a new category. body matches CreateCategoryRequestObject in the spec (name required).",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bodyArgs) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.Category
+		if err := c.RawJSON(ctx, "POST", "/categories", args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_categories_update",
+		Description: "Update an existing category by id. body matches UpdateCategoryRequestObject.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idBodyArgs32) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.Category
+		if err := c.RawJSON(ctx, "PUT", fmt.Sprintf("/categories/%d", args.ID), args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_categories_delete",
+		Description: "Delete a category by id. force=true forces deletion when dependents exist.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args forceDeleteArgs) (*mcp.CallToolResult, any, error) {
+		if err := c.Categories.Delete(ctx, args.ID, &lunchmoney.DeleteCategoryParams{Force: args.Force}); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"deleted": args.ID})
+	})
 }
 
 // ---- manual accounts ---------------------------------------------------
@@ -178,6 +270,42 @@ func registerManualAccounts(srv *mcp.Server, c *lunchmoney.Client) {
 			return nil, nil, err
 		}
 		return textResult(out)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_manual_accounts_create",
+		Description: "Create a new manual account. body matches CreateManualAccountRequestObject (name, type, balance required). Routed via RawJSON because the typed Balance field is oneOf-encoded.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bodyArgs) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.ManualAccount
+		if err := c.RawJSON(ctx, "POST", "/manual_accounts", args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_manual_accounts_update",
+		Description: "Update an existing manual account by id. body matches UpdateManualAccountRequestObject. Routed via RawJSON for parity with the create path.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idBodyArgs32) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.ManualAccount
+		if err := c.RawJSON(ctx, "PUT", fmt.Sprintf("/manual_accounts/%d", args.ID), args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_manual_accounts_delete",
+		Description: "Delete a manual account by id. delete_items removes associated transactions; delete_balance_history removes the balance history.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args manualAccountDeleteArgs) (*mcp.CallToolResult, any, error) {
+		p := &lunchmoney.DeleteManualAccountParams{
+			DeleteItems:          args.DeleteItems,
+			DeleteBalanceHistory: args.DeleteBalanceHistory,
+		}
+		if err := c.ManualAccounts.Delete(ctx, args.ID, p); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"deleted": args.ID})
 	})
 }
 
@@ -204,6 +332,27 @@ func registerPlaidAccounts(srv *mcp.Server, c *lunchmoney.Client) {
 		}
 		return textResult(out)
 	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_plaid_accounts_fetch",
+		Description: "Trigger a refetch of plaid-synced transactions. Optional date window and account id; omit id to fetch all eligible accounts.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args plaidFetchArgs) (*mcp.CallToolResult, any, error) {
+		p := &lunchmoney.FetchParams{AccountID: args.AccountID}
+		start, err := parseDate(args.StartDate)
+		if err != nil {
+			return nil, nil, err
+		}
+		end, err := parseDate(args.EndDate)
+		if err != nil {
+			return nil, nil, err
+		}
+		p.StartDate = start
+		p.EndDate = end
+		if err := c.PlaidAccounts.Fetch(ctx, p); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"fetched": true})
+	})
 }
 
 // ---- tags --------------------------------------------------------------
@@ -228,6 +377,38 @@ func registerTags(srv *mcp.Server, c *lunchmoney.Client) {
 			return nil, nil, err
 		}
 		return textResult(out)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_tags_create",
+		Description: "Create a new tag. body matches CreateTagRequestObject (name required).",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bodyArgs) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.Tag
+		if err := c.RawJSON(ctx, "POST", "/tags", args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_tags_update",
+		Description: "Update an existing tag by id. body matches UpdateTagRequestObject.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idBodyArgs32) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.Tag
+		if err := c.RawJSON(ctx, "PUT", fmt.Sprintf("/tags/%d", args.ID), args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_tags_delete",
+		Description: "Delete a tag by id. force=true forces deletion when dependents exist.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args forceDeleteArgs) (*mcp.CallToolResult, any, error) {
+		if err := c.Tags.Delete(ctx, args.ID, &lunchmoney.DeleteTagParams{Force: args.Force}); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"deleted": args.ID})
 	})
 }
 
@@ -287,6 +468,31 @@ func registerBudgets(srv *mcp.Server, c *lunchmoney.Client) {
 			return nil, nil, err
 		}
 		return textResult(out)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_budgets_upsert",
+		Description: "Create or update a budget for a category and period. body matches UpsertBudgetRequestObject (start_date, category_id, amount, currency). Routed via RawJSON because amount is oneOf-encoded.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bodyArgs) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.Budget
+		if err := c.RawJSON(ctx, "PUT", "/budgets", args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_budgets_delete",
+		Description: "Delete a budget for a category and period. Both category_id and start_date (YYYY-MM-DD) are required.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args budgetsDeleteArgs) (*mcp.CallToolResult, any, error) {
+		start, err := time.Parse("2006-01-02", args.StartDate)
+		if err != nil {
+			return nil, nil, fmt.Errorf("start_date: %w", err)
+		}
+		if err := c.Budgets.Delete(ctx, lunchmoney.DeleteBudgetParams{CategoryID: args.CategoryID, StartDate: start}); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"deleted": map[string]any{"category_id": args.CategoryID, "start_date": args.StartDate}})
 	})
 }
 
@@ -419,6 +625,103 @@ func registerTransactions(srv *mcp.Server, c *lunchmoney.Client) {
 		Description: "Delete a single transaction by id.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idArgs64) (*mcp.CallToolResult, any, error) {
 		if err := c.Transactions.Delete(ctx, args.ID); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"deleted": args.ID})
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_bulk_update",
+		Description: "Bulk-update transactions in a single request. body matches UpdateTransactionsJSONBody (an object with a `transactions` array). Routed via RawJSON because nested amount fields are oneOf-encoded.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bodyArgs) (*mcp.CallToolResult, any, error) {
+		if err := c.RawJSON(ctx, "PUT", "/transactions", args.Body, nil); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"updated": true})
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_bulk_delete",
+		Description: "Bulk-delete transactions by id. ids is a list of transaction ids.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bulkDeleteArgs) (*mcp.CallToolResult, any, error) {
+		if err := c.Transactions.BulkDelete(ctx, args.IDs); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"deleted": args.IDs})
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_group",
+		Description: "Group existing transactions into a new grouped transaction. body matches GroupTransactionsJSONBody (date, ids, payee required).",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args bodyArgs) (*mcp.CallToolResult, any, error) {
+		var resp lunchmoney.Transaction
+		if err := c.RawJSON(ctx, "POST", "/transactions/group", args.Body, &resp); err != nil {
+			return nil, nil, err
+		}
+		return textResult(resp)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_ungroup",
+		Description: "Ungroup a previously created transaction group by group transaction id.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idArgs64) (*mcp.CallToolResult, any, error) {
+		if err := c.Transactions.Ungroup(ctx, args.ID); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"ungrouped": args.ID})
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_split",
+		Description: "Split a transaction into child transactions. id is the parent transaction id; body matches SplitTransactionJSONBody (child_transactions array). Routed via RawJSON because child amount fields are oneOf-encoded.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idBodyArgs64) (*mcp.CallToolResult, any, error) {
+		if err := c.RawJSON(ctx, "POST", fmt.Sprintf("/transactions/split/%d", args.ID), args.Body, nil); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"split": args.ID})
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_unsplit",
+		Description: "Reverse a previous split. id is the parent transaction id.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idArgs64) (*mcp.CallToolResult, any, error) {
+		if err := c.Transactions.Unsplit(ctx, args.ID); err != nil {
+			return nil, nil, err
+		}
+		return textResult(map[string]any{"unsplit": args.ID})
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_attachment_upload",
+		Description: "Upload a file attachment to a transaction. content_b64 is the file contents as a base64 string (max 10MB).",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args attachmentUploadArgs) (*mcp.CallToolResult, any, error) {
+		raw, err := base64.StdEncoding.DecodeString(args.ContentB64)
+		if err != nil {
+			return nil, nil, fmt.Errorf("content_b64: %w", err)
+		}
+		out, err := c.Transactions.AttachFile(ctx, args.ID, args.FileName, args.ContentType, bytes.NewReader(raw))
+		if err != nil {
+			return nil, nil, err
+		}
+		return textResult(out)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_attachment_url",
+		Description: "Get a presigned download URL for a transaction attachment by file id.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idArgs64) (*mcp.CallToolResult, any, error) {
+		out, err := c.Transactions.AttachmentURL(ctx, args.ID)
+		if err != nil {
+			return nil, nil, err
+		}
+		return textResult(out)
+	})
+
+	mcp.AddTool(srv, &mcp.Tool{
+		Name:        "lm_transactions_attachment_delete",
+		Description: "Delete a transaction attachment by file id.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idArgs64) (*mcp.CallToolResult, any, error) {
+		if err := c.Transactions.DeleteAttachment(ctx, args.ID); err != nil {
 			return nil, nil, err
 		}
 		return textResult(map[string]any{"deleted": args.ID})

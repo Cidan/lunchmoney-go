@@ -55,12 +55,16 @@ When adding a new service or method, copy the patterns already present:
 
 ## MCP server tools
 
-Tools live in `internal/mcptools/tools.go`. Each tool:
+Tools live in `internal/mcptools/tools.go`. Coverage of the v2 spec is **complete**: every endpoint in `docs/lunchmoney.json` has a matching MCP tool registration. The smoke test in `cmd/lunchmoney-mcp/main_test.go` enforces an exact `len(registered) == len(want)` match — adding or removing a tool requires updating the want-list, which is intentional.
+
+Each tool:
 
 - Has a typed args struct with `json:` tags and optional `jsonschema:` descriptions.
-- Calls a method on `*lunchmoney.Client` (or `Client.RawJSON` for oneOf-affected creates).
+- Calls a method on `*lunchmoney.Client` (or `Client.RawJSON` for oneOf-affected creates/updates).
 - Returns the result via `textResult(payload)` which JSON-encodes and produces a `*mcp.CallToolResult`.
 - Avoid `json.RawMessage` in args — the SDK's JSONSchema validator rejects it as a non-object. Use `map[string]any` for free-form patches.
+
+Write-side tools follow a uniform shape: `bodyArgs` (just `body: map[string]any`) for endpoints whose path takes no id, `idBodyArgs32` / `idBodyArgs64` for endpoints with a path id plus a body. Tools with no body (deletes, multipart upload, plaid fetch) define purpose-built args structs.
 
 Per-request token plumbing for HTTP `--auth header:NAME` mode lives in `cmd/lunchmoney-mcp/main.go` (`newHeaderAuthServer`). It builds a fresh ContextAuth client per request and stamps the header value onto every tool call's ctx via the SDK's `ReceivingMiddleware`. Don't break that.
 
