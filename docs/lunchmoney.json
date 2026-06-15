@@ -11,7 +11,7 @@
       "name": "Apache 2.0",
       "url": "http://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "2.9.2"
+    "version": "2.9.4"
   },
   "servers": [
     {
@@ -1701,9 +1701,7 @@
           "notes": {
             "type": "string",
             "nullable": true,
-            "description": "Any transaction notes set by the user or by \na matched recurring item. This will match the value \ndisplayed in notes field on the transactions page in the GUI.\n",
-            "minLength": 0,
-            "maxLength": 350
+            "description": "Any transaction notes set by the user or by \na matched recurring item. This will match the value \ndisplayed in notes field on the transactions page in the GUI.\n"
           },
           "status": {
             "type": "string",
@@ -1871,9 +1869,7 @@
           "notes": {
             "type": "string",
             "nullable": true,
-            "description": "Any transaction notes set by the user or by \na matched recurring item. This will match the value \ndisplayed in notes field on the transactions page in the GUI.\n",
-            "minLength": 0,
-            "maxLength": 350
+            "description": "Any transaction notes set by the user or by \na matched recurring item. This will match the value \ndisplayed in notes field on the transactions page in the GUI.\n"
           },
           "status": {
             "type": "string",
@@ -2059,9 +2055,7 @@
           "notes": {
             "type": "string",
             "nullable": true,
-            "description": "Any transaction notes set by the user or by \na matched recurring item. This will match the value \ndisplayed in notes field on the transactions page in the GUI.\n",
-            "minLength": 0,
-            "maxLength": 350
+            "description": "Any transaction notes set by the user or by \na matched recurring item. This will match the value \ndisplayed in notes field on the transactions page in the GUI.\n"
           },
           "manual_account_id": {
             "type": "integer",
@@ -2186,8 +2180,6 @@
             "type": "string",
             "nullable": true,
             "description": "New notes for the transaction. Set this to an empty string to clear the existing notes.\n",
-            "minLength": 0,
-            "maxLength": 350,
             "x-updatable": true
           },
           "manual_account_id": {
@@ -2373,7 +2365,6 @@
           },
           "notes": {
             "type": "string",
-            "maxLength": 350,
             "description": "Will inherit notes from parent if not defined."
           }
         },
@@ -3197,6 +3188,7 @@
           "cad",
           "cdf",
           "chf",
+          "clf",
           "clp",
           "cny",
           "cop",
@@ -3212,6 +3204,7 @@
           "egp",
           "ern",
           "etb",
+          "eth",
           "eur",
           "fjd",
           "fkp",
@@ -3319,10 +3312,13 @@
           "uyu",
           "uzs",
           "vef",
+          "ves",
           "vnd",
           "vuv",
           "wst",
           "xaf",
+          "xag",
+          "xau",
           "xcd",
           "xof",
           "xpf",
@@ -4012,7 +4008,7 @@
                               "in_range": false,
                               "start_date": "2025-06-01",
                               "end_date": "2025-06-30",
-                              "other_activity": 200,
+                              "other_activity": 200.0,
                               "recurring_activity": 0,
                               "budgeted": 500,
                               "budgeted_amount": "500.0000",
@@ -4086,7 +4082,7 @@
                                 "date": "2025-04-30",
                                 "amount": "80.0000",
                                 "currency": "usd",
-                                "to_base": 80
+                                "to_base": 80.0
                               }
                             ]
                           }
@@ -6720,7 +6716,7 @@
                     "transactions": [
                       {
                         "date": "2024-11-01",
-                        "amount": 15,
+                        "amount": 15.0,
                         "payee": "Lunch with James",
                         "notes": "Cash Transaction",
                         "category_id": 315163
@@ -8422,9 +8418,7 @@
                   "notes": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Notes for the grouped transaction.\n",
-                    "minLength": 0,
-                    "maxLength": 350
+                    "description": "Notes for the grouped transaction.\n"
                   },
                   "status": {
                     "type": "string",
@@ -10392,7 +10386,7 @@
                   "start_date": "2025-01-01",
                   "amount": 500,
                   "currency": "usd",
-                  "to_base": 500,
+                  "to_base": 500.0,
                   "notes": "Monthly groceries"
                 }
               }

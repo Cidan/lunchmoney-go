@@ -231,6 +231,7 @@ const (
 	CurrencyEnumCad CurrencyEnum = "cad"
 	CurrencyEnumCdf CurrencyEnum = "cdf"
 	CurrencyEnumChf CurrencyEnum = "chf"
+	CurrencyEnumClf CurrencyEnum = "clf"
 	CurrencyEnumClp CurrencyEnum = "clp"
 	CurrencyEnumCny CurrencyEnum = "cny"
 	CurrencyEnumCop CurrencyEnum = "cop"
@@ -246,6 +247,7 @@ const (
 	CurrencyEnumEgp CurrencyEnum = "egp"
 	CurrencyEnumErn CurrencyEnum = "ern"
 	CurrencyEnumEtb CurrencyEnum = "etb"
+	CurrencyEnumEth CurrencyEnum = "eth"
 	CurrencyEnumEur CurrencyEnum = "eur"
 	CurrencyEnumFjd CurrencyEnum = "fjd"
 	CurrencyEnumFkp CurrencyEnum = "fkp"
@@ -353,10 +355,13 @@ const (
 	CurrencyEnumUyu CurrencyEnum = "uyu"
 	CurrencyEnumUzs CurrencyEnum = "uzs"
 	CurrencyEnumVef CurrencyEnum = "vef"
+	CurrencyEnumVes CurrencyEnum = "ves"
 	CurrencyEnumVnd CurrencyEnum = "vnd"
 	CurrencyEnumVuv CurrencyEnum = "vuv"
 	CurrencyEnumWst CurrencyEnum = "wst"
 	CurrencyEnumXaf CurrencyEnum = "xaf"
+	CurrencyEnumXag CurrencyEnum = "xag"
+	CurrencyEnumXau CurrencyEnum = "xau"
 	CurrencyEnumXcd CurrencyEnum = "xcd"
 	CurrencyEnumXof CurrencyEnum = "xof"
 	CurrencyEnumXpf CurrencyEnum = "xpf"
@@ -427,6 +432,8 @@ func (e CurrencyEnum) Valid() bool {
 		return true
 	case CurrencyEnumChf:
 		return true
+	case CurrencyEnumClf:
+		return true
 	case CurrencyEnumClp:
 		return true
 	case CurrencyEnumCny:
@@ -456,6 +463,8 @@ func (e CurrencyEnum) Valid() bool {
 	case CurrencyEnumErn:
 		return true
 	case CurrencyEnumEtb:
+		return true
+	case CurrencyEnumEth:
 		return true
 	case CurrencyEnumEur:
 		return true
@@ -671,6 +680,8 @@ func (e CurrencyEnum) Valid() bool {
 		return true
 	case CurrencyEnumVef:
 		return true
+	case CurrencyEnumVes:
+		return true
 	case CurrencyEnumVnd:
 		return true
 	case CurrencyEnumVuv:
@@ -678,6 +689,10 @@ func (e CurrencyEnum) Valid() bool {
 	case CurrencyEnumWst:
 		return true
 	case CurrencyEnumXaf:
+		return true
+	case CurrencyEnumXag:
+		return true
+	case CurrencyEnumXau:
 		return true
 	case CurrencyEnumXcd:
 		return true
