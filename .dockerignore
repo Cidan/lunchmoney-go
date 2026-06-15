@@ -1,0 +1,22 @@
+# VCS / AI tool session state — never needed in the build context.
+.git/
+.claude/
+.omc/
+
+# Build artifacts.
+*.test
+*.out
+/dist/
+
+# Docker metadata — not consumed by `go build`.
+Dockerfile
+.dockerignore
+
+# OpenAPI spec — only consumed by `go generate`, not by `go build`.
+docs/
+
+# Editor / OS noise.
+.DS_Store
+*.swp
+.idea/
+.vscode/
