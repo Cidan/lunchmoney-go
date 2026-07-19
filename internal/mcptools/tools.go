@@ -53,6 +53,17 @@ func parseDate(s string) (*time.Time, error) {
 	return &t, nil
 }
 
+func parseDateTime(s string) (*time.Time, error) {
+	if s == "" {
+		return nil, nil
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return nil, fmt.Errorf("invalid datetime %q (expected RFC3339): %w", s, err)
+	}
+	return &t, nil
+}
+
 // ---- me ----------------------------------------------------------------
 
 type emptyArgs struct{}
@@ -501,13 +512,22 @@ func registerBudgets(srv *mcp.Server, c *lunchmoney.Client) {
 type listTransactionsArgs struct {
 	StartDate            string `json:"start_date,omitempty"`
 	EndDate              string `json:"end_date,omitempty"`
+	CreatedSince         string `json:"created_since,omitempty" jsonschema:"filter by creation date/time (RFC3339 format)"`
+	UpdatedSince         string `json:"updated_since,omitempty" jsonschema:"filter by last update date/time (RFC3339 format)"`
 	ManualAccountID      *int32 `json:"manual_account_id,omitempty"`
 	PlaidAccountID       *int32 `json:"plaid_account_id,omitempty"`
+	RecurringID          *int32 `json:"recurring_id,omitempty"`
 	CategoryID           *int32 `json:"category_id,omitempty"`
 	TagID                *int32 `json:"tag_id,omitempty"`
 	Status               string `json:"status,omitempty"`
 	IncludeChildren      *bool  `json:"include_children,omitempty"`
 	IncludeGroupChildren *bool  `json:"include_group_children,omitempty"`
+	IncludeFiles         *bool  `json:"include_files,omitempty"`
+	IncludeMetadata      *bool  `json:"include_metadata,omitempty"`
+	IncludeSplitParents  *bool  `json:"include_split_parents,omitempty"`
+	IsPending            *bool  `json:"is_pending,omitempty"`
+	IncludePending       *bool  `json:"include_pending,omitempty"`
+	IsGroupParent        *bool  `json:"is_group_parent,omitempty"`
 	Limit                *int32 `json:"limit,omitempty"`
 	Offset               *int32 `json:"offset,omitempty"`
 }
@@ -540,15 +560,32 @@ func registerTransactions(srv *mcp.Server, c *lunchmoney.Client) {
 		if err != nil {
 			return nil, nil, err
 		}
+		createdSince, err := parseDateTime(args.CreatedSince)
+		if err != nil {
+			return nil, nil, err
+		}
+		updatedSince, err := parseDateTime(args.UpdatedSince)
+		if err != nil {
+			return nil, nil, err
+		}
 		p := &lunchmoney.ListTransactionsParams{
 			StartDate:            start,
 			EndDate:              end,
+			CreatedSince:         createdSince,
+			UpdatedSince:         updatedSince,
 			ManualAccountID:      args.ManualAccountID,
 			PlaidAccountID:       args.PlaidAccountID,
+			RecurringID:          args.RecurringID,
 			CategoryID:           args.CategoryID,
 			TagID:                args.TagID,
 			IncludeChildren:      args.IncludeChildren,
 			IncludeGroupChildren: args.IncludeGroupChildren,
+			IncludeFiles:         args.IncludeFiles,
+			IncludeMetadata:      args.IncludeMetadata,
+			IncludeSplitParents:  args.IncludeSplitParents,
+			IsPending:            args.IsPending,
+			IncludePending:       args.IncludePending,
+			IsGroupParent:        args.IsGroupParent,
 			Limit:                args.Limit,
 			Offset:               args.Offset,
 		}
