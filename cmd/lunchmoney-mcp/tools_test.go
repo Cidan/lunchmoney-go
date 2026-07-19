@@ -171,6 +171,15 @@ func TestMCPTools_RoundTripsAllReadAndMutationTools(t *testing.T) {
 		{"lm_recurring_list", map[string]any{"start_date": "2024-01-01", "end_date": "2024-01-31"}, "/recurring_items", "GET"},
 		{"lm_recurring_list", map[string]any{"include_suggested": true}, "/recurring_items", "GET"},
 		{"lm_transactions_list", map[string]any{"start_date": "2024-01-01", "end_date": "2024-12-31", "limit": 10, "offset": 5, "status": "reviewed", "category_id": 1, "tag_id": 2}, "/transactions", "GET"},
+		{"lm_transactions_list", map[string]any{
+			"start_date": "2024-01-01", "end_date": "2024-12-31",
+			"created_since": "2024-06-15T12:30:00Z", "updated_since": "2024-07-01T08:00:00Z",
+			"limit": 10, "offset": 5, "status": "reviewed",
+			"category_id": 1, "tag_id": 2, "manual_account_id": 3, "plaid_account_id": 4, "recurring_id": 5,
+			"include_children": true, "include_group_children": false,
+			"include_files": true, "include_metadata": false, "include_split_parents": true,
+			"is_pending": true, "include_pending": false, "is_group_parent": true,
+		}, "/transactions", "GET"},
 		{"lm_transactions_create", map[string]any{"date": "2024-01-01", "payee": "X", "amount": "1.00", "currency": "usd", "category_id": 1, "manual_account_id": 2, "notes": "n"}, "/transactions", "POST"},
 		{"lm_summary_get", map[string]any{
 			"start_date": "2025-07-01", "end_date": "2025-07-31",

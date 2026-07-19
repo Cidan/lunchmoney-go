@@ -35,6 +35,9 @@ type ListTransactionsParams struct {
 	IncludeFiles         *bool
 	IncludeMetadata      *bool
 	IncludeSplitParents  *bool
+	IsPending            *bool
+	IncludePending       *bool
+	IsGroupParent        *bool
 	Limit                *int32
 	Offset               *int32
 }
@@ -105,6 +108,15 @@ func buildTransactionListQuery(p *ListTransactionsParams) url.Values {
 	}
 	if p.IncludeSplitParents != nil {
 		q.Set("include_split_parents", strconv.FormatBool(*p.IncludeSplitParents))
+	}
+	if p.IsPending != nil {
+		q.Set("is_pending", strconv.FormatBool(*p.IsPending))
+	}
+	if p.IncludePending != nil {
+		q.Set("include_pending", strconv.FormatBool(*p.IncludePending))
+	}
+	if p.IsGroupParent != nil {
+		q.Set("is_group_parent", strconv.FormatBool(*p.IsGroupParent))
 	}
 	if p.Limit != nil {
 		q.Set("limit", strconv.FormatInt(int64(*p.Limit), 10))

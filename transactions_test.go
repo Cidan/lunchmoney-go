@@ -38,6 +38,9 @@ func TestTransactionsService_List_AllParams(t *testing.T) {
 	includeFiles := true
 	includeMetadata := false
 	includeSplitParents := true
+	isPending := true
+	includePending := false
+	isGroupParent := true
 	status := lunchmoney.TransactionStatus("reviewed")
 
 	_, err := c.Transactions.List(context.Background(), &lunchmoney.ListTransactionsParams{
@@ -51,6 +54,9 @@ func TestTransactionsService_List_AllParams(t *testing.T) {
 		IncludeFiles:         &includeFiles,
 		IncludeMetadata:      &includeMetadata,
 		IncludeSplitParents:  &includeSplitParents,
+		IsPending:            &isPending,
+		IncludePending:       &includePending,
+		IsGroupParent:        &isGroupParent,
 		Limit:                &limit,
 		Offset:               &offset,
 	})
@@ -69,6 +75,7 @@ func TestTransactionsService_List_AllParams(t *testing.T) {
 		"include_children=true", "include_group_children=false",
 		"include_files=true", "include_metadata=false",
 		"include_split_parents=true",
+		"is_pending=true", "include_pending=false", "is_group_parent=true",
 		"limit=50", "offset=10",
 	}
 	for _, w := range want {
