@@ -101,7 +101,9 @@ func buildClient(token, baseURL string, mode string) (*lunchmoney.Client, error)
 // NewServer constructs an MCP server with all Lunch Money tools registered
 // against c. Exposed for testing.
 func NewServer(c *lunchmoney.Client) *mcp.Server {
-	srv := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion}, &mcp.ServerOptions{
+		Instructions: mcptools.Instructions,
+	})
 	mcptools.Register(srv, c)
 	return srv
 }
@@ -159,7 +161,9 @@ func httpHandler(token, authSpec, baseURL string) (http.Handler, string, error) 
 // option-side error), the returned server has no tools registered, so the
 // MCP client receives a clean "method not found" rather than a panic.
 func newHeaderAuthServer(baseURL, headerName, tok string) *mcp.Server {
-	srv := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion}, &mcp.ServerOptions{
+		Instructions: mcptools.Instructions,
+	})
 	c, err := buildClient("", baseURL, "context")
 	if err != nil {
 		log.Printf("header-auth client build failed (%s): %v", headerName, err)

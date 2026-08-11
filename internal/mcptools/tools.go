@@ -15,6 +15,9 @@ import (
 	lunchmoney "github.com/Cidan/lunchmoney-go"
 )
 
+// Instructions provides guidance for AI agents using this MCP server for Lunch Money.
+const Instructions = "Never rely on internal knowledge for transaction handling or schema assumptions; always pull data and perform operations directly through this Lunch Money MCP server. When a user wants to split a transaction, they never mean creating a new transaction, and they always mean calling the split transaction tool (lm_transactions_split) on the target parent transaction."
+
 // Register installs an MCP tool for every Lunch Money v2 endpoint
 // described in docs/lunchmoney.json onto srv. The tools call into c on
 // every request.
@@ -613,7 +616,7 @@ func registerTransactions(srv *mcp.Server, c *lunchmoney.Client) {
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "lm_transactions_create",
-		Description: "Insert a single transaction. For bulk inserts use the API directly.",
+		Description: "Insert a single transaction. For bulk inserts use the API directly. Do not use this tool when a user wants to split a transaction; splitting a transaction must always use lm_transactions_split on an existing parent transaction.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args createTransactionArgs) (*mcp.CallToolResult, any, error) {
 		// Build the request body as a generic map. The generated
 		// InsertTransactionObject has a oneOf-encoded Amount field that
@@ -710,7 +713,7 @@ func registerTransactions(srv *mcp.Server, c *lunchmoney.Client) {
 
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "lm_transactions_split",
-		Description: "Split a transaction into child transactions. id is the parent transaction id; body matches SplitTransactionJSONBody (child_transactions array). Routed via RawJSON because child amount fields are oneOf-encoded.",
+		Description: "Split a transaction into child transactions. id is the parent transaction id; body matches SplitTransactionJSONBody (child_transactions array). Routed via RawJSON because child amount fields are oneOf-encoded. When a user wants to split a transaction, they never mean creating a new transaction; always use lm_transactions_split on an existing parent transaction.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, args idBodyArgs64) (*mcp.CallToolResult, any, error) {
 		if err := c.RawJSON(ctx, "POST", fmt.Sprintf("/transactions/split/%d", args.ID), args.Body, nil); err != nil {
 			return nil, nil, err

@@ -13,6 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	lunchmoney "github.com/Cidan/lunchmoney-go"
+	"github.com/Cidan/lunchmoney-go/internal/mcptools"
 )
 
 // TestStdio_ToolsList smokes the MCP server in-process: it boots a server
@@ -44,6 +45,14 @@ func TestStdio_ToolsList(t *testing.T) {
 	}
 	defer clientSession.Close()
 
+	initResult := clientSession.InitializeResult()
+	if initResult == nil || initResult.Instructions == "" {
+		t.Fatalf("expected non-empty instructions in InitializeResult")
+	}
+	if initResult.Instructions != mcptools.Instructions {
+		t.Errorf("got instructions %q, want %q", initResult.Instructions, mcptools.Instructions)
+	}
+
 	resp, err := clientSession.ListTools(ctx, nil)
 	if err != nil {
 		t.Fatalf("ListTools: %v", err)
@@ -51,6 +60,12 @@ func TestStdio_ToolsList(t *testing.T) {
 	got := make(map[string]struct{}, len(resp.Tools))
 	for _, tool := range resp.Tools {
 		got[tool.Name] = struct{}{}
+		if tool.Name == "lm_transactions_split" && !strings.Contains(tool.Description, "lm_transactions_split") {
+			t.Errorf("lm_transactions_split description missing expected guidance: %q", tool.Description)
+		}
+		if tool.Name == "lm_transactions_create" && !strings.Contains(tool.Description, "lm_transactions_split") {
+			t.Errorf("lm_transactions_create description missing expected guidance: %q", tool.Description)
+		}
 	}
 	want := []string{
 		"lm_me_get",
